@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wedding Invitation Builder</title>
+    <style>
+        :root { --primary: #c0392b; --bg: #faf7f7; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: var(--primary); text-align: center; }
+        .form-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 6px; font-size: 18px; cursor: pointer; margin-top: 20px; }
+        button:hover { opacity: 0.9; }
+        #preview-area { display: none; margin-top: 30px; border-top: 2px dashed #ccc; padding-top: 20px; }
+        .share-link { background: #eee; padding: 10px; border-radius: 4px; word-break: break-all; margin-top: 10px; display: block; font-size: 0.9em; }
+
+        /* Invitation styles */
+        .invite-hero {
+            height: 100vh;
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+            position: relative;
+        }
+        .invite-hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+        }
+        .invite-hero > * { position: relative; z-index: 1; }
+        .invite-hero h2 { letter-spacing: 3px; color: white; font-weight: 300; }
+        .invite-hero h1 { font-size: 3rem; margin: 10px 0; }
+        .invite-hero p { font-size: 1.2rem; margin: 5px 0; }
+        .rsvp-btn {
+            display: inline-block;
+            padding: 15px 25px;
+            background: var(--primary);
+            color: white;
+            border-radius: 6px;
+            text-decoration: none;
+            margin-top: 20px;
+            font-size: 1rem;
+        }
+        .rsvp-btn:hover { opacity: 0.9; }
+        .invite-story {
+            padding: 50px 20px;
+            text-align: center;
+            max-width: 600px;
+            margin: auto;
+        }
+        .invite-story h2 { color: var(--primary); }
+        .invite-story p { color: #555; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="builder-form">
+    <h2>💍 Wedding Invite Builder</h2>
+    <p style="text-align: center; font-size: 0.9em; color: #666;">Fill in details to create your custom link</p>
+
+    <div class="form-group">
+        <label>Bride &amp; Groom Names</label>
+        <input type="text" id="names" placeholder="e.g. Aisha & Rahim">
+    </div>
+    <div class="form-group">
+        <label>Wedding Date &amp; Time</label>
+        <input type="text" id="date" placeholder="January 18, 2027 &bull; 4:00 PM">
+    </div>
+    <div class="form-group">
+        <label>Venue Name</label>
+        <input type="text" id="venue" placeholder="Grand Garden Hall">
+    </div>
+    <div class="form-group">
+        <label>WhatsApp Number (for RSVP)</label>
+        <input type="text" id="phone" placeholder="1234567890">
+    </div>
+    <div class="form-group">
+        <label>Photo URL (Main Photo)</label>
+        <input type="text" id="photo1" placeholder="Paste image link here">
+    </div>
+
+    <button onclick="generateInvite()">Generate My Invitation &amp; Link</button>
+
+    <div id="preview-area">
+        <h3>✅ Your Invitation is Ready!</h3>
+        <p>Copy this link to share with friends:</p>
+        <code class="share-link" id="final-link"></code>
+        <button style="background: #27ae60;" onclick="window.open(document.getElementById('final-link').innerText)">View Preview</button>
+    </div>
+</div>
+
+<div id="invitation-view" style="display:none; text-align:center; background:#fff;"></div>
+
+<script>
+function generateInvite() {
+    var data = {
+        n: document.getElementById('names').value,
+        d: document.getElementById('date').value,
+        v: document.getElementById('venue').value,
+        p: document.getElementById('phone').value,
+        i: document.getElementById('photo1').value
+    };
+
+    var baseUrl = window.location.href.split('?')[0];
+    var params = new URLSearchParams(data).toString();
+    var finalUrl = baseUrl + '?' + params;
+
+    document.getElementById('final-link').innerText = finalUrl;
+    document.getElementById('preview-area').style.display = 'block';
+}
+
+function escapeHTML(str) {
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(str));
+    return div.innerHTML;
+}
+
+function isValidURL(str) {
+    try {
+        var url = new URL(str);
+        return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch (e) {
+        return false;
+    }
+}
+
+function sanitizePhone(str) {
+    return str.replace(/[^0-9+]/g, '');
+}
+
+window.onload = function() {
+    var urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('n')) {
+        document.getElementById('builder-form').style.display = 'none';
+        var inviteView = document.getElementById('invitation-view');
+        inviteView.style.display = 'block';
+
+        var names = escapeHTML(urlParams.get('n') || '');
+        var date = escapeHTML(urlParams.get('d') || '');
+        var venue = escapeHTML(urlParams.get('v') || '');
+        var phone = sanitizePhone(urlParams.get('p') || '');
+        var photo = urlParams.get('i') || '';
+
+        // Build hero section
+        var hero = document.createElement('div');
+        hero.className = 'invite-hero';
+        if (isValidURL(photo)) {
+            hero.style.backgroundImage = 'url(' + photo + ')';
+        } else {
+            hero.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+        }
+
+        var heroContent = document.createElement('div');
+
+        var subtitle = document.createElement('h2');
+        subtitle.textContent = "YOU'RE INVITED";
+        heroContent.appendChild(subtitle);
+
+        var title = document.createElement('h1');
+        title.textContent = urlParams.get('n') || '';
+        heroContent.appendChild(title);
+
+        var dateEl = document.createElement('p');
+        dateEl.textContent = urlParams.get('d') || '';
+        heroContent.appendChild(dateEl);
+
+        var venueEl = document.createElement('p');
+        venueEl.textContent = urlParams.get('v') || '';
+        heroContent.appendChild(venueEl);
+
+        if (phone) {
+            var rsvpLink = document.createElement('a');
+            rsvpLink.className = 'rsvp-btn';
+            rsvpLink.href = 'https://wa.me/' + phone;
+            rsvpLink.textContent = 'RSVP on WhatsApp';
+            rsvpLink.setAttribute('target', '_blank');
+            rsvpLink.setAttribute('rel', 'noopener noreferrer');
+            heroContent.appendChild(rsvpLink);
+        }
+
+        hero.appendChild(heroContent);
+        inviteView.appendChild(hero);
+
+        // Story section
+        var story = document.createElement('div');
+        story.className = 'invite-story';
+
+        var storyTitle = document.createElement('h2');
+        storyTitle.textContent = 'Our Story';
+        story.appendChild(storyTitle);
+
+        var storyText = document.createElement('p');
+        storyText.textContent = 'We are getting married! Please join us on our special day.';
+        story.appendChild(storyText);
+
+        inviteView.appendChild(story);
+    }
+};
+</script>
+
+</body>
+</html>
